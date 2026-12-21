@@ -1,0 +1,1 @@
+{"name": "空投日历 AirdropCal", "short_name": "空投日历", "description": "今日加密空投、实时行情与新手教程", "start_url": "/airdropcal/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#0052ff", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
