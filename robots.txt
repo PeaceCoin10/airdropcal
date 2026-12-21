@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://peacecoin10.github.io/airdropcal/sitemap.xml
