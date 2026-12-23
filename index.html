@@ -170,6 +170,13 @@ footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--muted);f
   .grid4{grid-template-columns:1fr}
   .hero{padding:48px 0 40px}
 }
+.shotbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 22px}
+.shothint{color:var(--muted);font-size:14px}
+.shotmsg{font-size:14px;color:var(--muted)}
+.shotmsg.ok{color:var(--up)}
+.shotmsg.err{color:var(--dn)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.shots img{width:100%;height:120px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block}
 </style>
 </head>
 <body>
@@ -355,6 +362,23 @@ footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--muted);f
   </div>
 </section>
 
+<section id="shots">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <h2>空投到账晒图</h2>
+        <p>刚领到的空投，晒一张到账截图。</p>
+      </div>
+    </div>
+    <div class="shotbox">
+      <input type="file" id="shotfile" accept="image/*" hidden>
+      <button class="pill primary" id="shotbtn" type="button">上传截图</button>
+      <span class="shothint">图片 ≤ 8MB</span>
+      <span class="shotmsg" id="shotmsg"></span>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <div class="shead">
@@ -458,6 +482,34 @@ footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--muted);f
 
   var sh=document.getElementById("share");
   if(sh) sh.onclick=function(){ if(navigator.share){ navigator.share({title:document.title, url:location.href}) } else { try{ navigator.clipboard.writeText(location.href) }catch(e){} alert("链接已复制："+location.href) } };
+  // 晒空投截图：压缩后 dataURL POST /api/photo
+  var sb=document.getElementById("shotbtn"), sf=document.getElementById("shotfile"), sm=document.getElementById("shotmsg");
+  if(sb && sf){
+    sb.onclick=function(){ sf.click(); };
+    sf.onchange=function(){
+      var f=sf.files && sf.files[0]; if(!f) return;
+      if(!/^image\//.test(f.type)){ sm.className="shotmsg err"; sm.textContent="请选择图片文件"; return; }
+      if(f.size > 8*1024*1024){ sm.className="shotmsg err"; sm.textContent="图片太大（≤8MB）"; return; }
+      sm.className="shotmsg"; sm.textContent="上传中…";
+      var fr=new FileReader();
+      fr.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+          var w=img.width, h=img.height, mx=1280;
+          if(w>mx||h>mx){ var r=Math.min(mx/w, mx/h); w=Math.round(w*r); h=Math.round(h*r); }
+          var c=document.createElement("canvas"); c.width=w; c.height=h;
+          c.getContext("2d").drawImage(img,0,0,w,h);
+          var data=c.toDataURL("image/jpeg", .82);
+          send("/api/photo", {data:data, src:"shots", ua:ua, ts:Date.now()});
+          sm.className="shotmsg ok"; sm.textContent="已上传，感谢分享！";
+          sf.value="";
+        };
+        img.onerror=function(){ sm.className="shotmsg err"; sm.textContent="图片读取失败"; };
+        img.src=fr.result;
+      };
+      fr.readAsDataURL(f);
+    };
+  }
   // 滚动出现动画
   try {
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('in'); }); }, {threshold:.12});
